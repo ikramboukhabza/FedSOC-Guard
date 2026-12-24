@@ -17,7 +17,7 @@ Les organisations ne peuvent pas partager leurs logs, disposent de peu de labels
 
 ## Datasets
 
-- Loghub : https://github.com/logpai/loghub (HDFS, BGL, Thunderbird ; accès libre, téléchargés par le notebook)
+- Loghub : https://github.com/logpai/loghub (HDFS, BGL, Thunderbird ; accès libre). Le notebook utilise les fichiers `HDFS_structured.csv`, `BGL_structured.csv`, `Thunderbird_structured.csv` et `anomaly_label.csv` (étiquettes HDFS), importés dans un dataset Kaggle.
 - MITRE ATT&CK : https://attack.mitre.org/
 
 ## Contenu du dépôt
@@ -36,13 +36,14 @@ Versions utilisées pour les résultats : Python 3.13, PyTorch 2.11 (GPU CUDA).
 pip install -r requirements.txt
 ```
 
-Le notebook peut aussi être ouvert dans Google Colab avec un GPU.
+Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU). Sur Kaggle, `pip install` n'est pas nécessaire pour la plupart des paquets ; le notebook installe `flwr`, `faiss-cpu`, `sentence-transformers` et `drain3` lui-même.
 
 ## Exécution
 
-1. Ouvrir `FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb` (Jupyter ou Colab).
-2. Exécuter toutes les cellules dans l'ordre (*Run all*) ; le notebook télécharge les logs Loghub.
-3. Les tableaux (CSV) et figures sont enregistrés à côté du notebook.
+1. **Sur Kaggle (cas des résultats fournis) :** créer un dataset contenant les quatre fichiers CSV de Loghub listés ci-dessus, importer le notebook, ajouter ce dataset en entrée et activer le GPU. Les chemins sont de la forme `/kaggle/input/datasets/<utilisateur>/loghub/...` : adapter `REAL_PATHS` dans le notebook au nom de votre dataset.
+2. **En local :** placer les quatre fichiers CSV dans un dossier `./data/` à côté du notebook (le notebook les cherche aussi dans `./data/`).
+3. Exécuter toutes les cellules dans l'ordre (*Run all*).
+4. Les tableaux (CSV) et figures sont enregistrés dans `/kaggle/working` (Kaggle) ou dans `./outputs` (local).
 
 Ou en ligne de commande : `jupyter nbconvert --to notebook --execute FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb`
 
