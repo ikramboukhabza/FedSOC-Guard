@@ -1,0 +1,12 @@
+# Résultats obtenus avec Python 3.13 et PyTorch 2.11 (GPU CUDA, Kaggle)
+torch==2.11.0
+numpy==2.1.3
+pandas==2.3.3
+scikit-learn==1.6.1
+matplotlib==3.10.0
+flwr[simulation]==1.47.0
+transformers==5.20.2
+sentence-transformers==5.7.0
+faiss-cpu==1.16.1
+drain3==0.9.11
+jupyter
