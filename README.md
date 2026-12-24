@@ -115,5 +115,3 @@ Les sections ci-dessous sont celles du notebook principal. Tous les résultats c
 Ikram Boukhabza
 
 Fatima El Ouazzani Thami
-
-Encadrante : Pr. Oussama El Gannour, ENSA Fès (module IA avancée, 2026/2027).
