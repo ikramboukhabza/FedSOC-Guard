@@ -2,8 +2,6 @@
 
 **Détection fédérée, robuste et calibrée d'anomalies sur logs par Transformer auto-supervisé, avec contextualisation des alertes par RAG MITRE ATT&CK.**
 
-Projet du module *IA avancée* (3IACN, ENSA Fès), encadré par Pr. Oussama El Gannour.
-
 ---
 
 ## 1. Le projet en bref
