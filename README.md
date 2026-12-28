@@ -1,57 +1,106 @@
 # FedSOC-Guard
 
-Détection fédérée, robuste et calibrée d'anomalies sur logs par Transformer auto-supervisé, avec contextualisation des alertes par RAG MITRE ATT&CK.
+**Détection fédérée, robuste et calibrée d'anomalies sur logs par Transformer auto-supervisé, avec contextualisation des alertes par RAG MITRE ATT&CK.**
 
-## Problématique
+Projet du module *IA avancée* (3IACN, ENSA Fès), encadré par Pr. Oussama El Gannour.
 
-Les organisations ne peuvent pas partager leurs logs, disposent de peu de labels, et les analystes SOC sont submergés d'alertes.
+---
 
-## Thèmes intégrés
+## 1. Le projet en bref
 
-- T1 : Transformers
-- T3 : RAG
-- T8 : Self-Supervised Learning
-- T9 : Explainable & Reliable AI
-- T10 : Federated Learning
-- T11 : Adversarial ML
+### Problème
+Dans un SOC (centre d'opérations de sécurité), on cherche à détecter les comportements anormaux dans les journaux système (*logs*). Trois difficultés se posent :
+- **Confidentialité** : les organisations ne peuvent pas partager leurs logs bruts.
+- **Peu de labels** : très peu de logs sont étiquetés « normal » ou « anomalie ».
+- **Surcharge** : les analystes reçoivent trop d'alertes, dont beaucoup sont peu fiables.
 
-## Datasets
+### Notre approche
+1. **Prétraitement** : chaque ligne de log est transformée en *gabarit* (template) avec Drain ; on découpe ensuite en fenêtres de 20 gabarits.
+2. **Pré-entraînement auto-supervisé** : un petit Transformer apprend la structure des logs en devinant des gabarits masqués (MLM), sans aucun label.
+3. **Apprentissage fédéré (FedAvg)** : 6 clients simulés entraînent le modèle localement. Seuls les poids circulent, jamais les logs.
+4. **Affinage** avec seulement 20 % de fenêtres étiquetées.
+5. **Fiabilité** : robustesse aux clients malveillants, calibration des probabilités, abstention, confidentialité différentielle, résistance à l'évasion.
+6. **Triage** : un module RAG associe l'alerte à des techniques MITRE ATT&CK (évalué uniquement sur données synthétiques).
 
-- Loghub : https://github.com/logpai/loghub (HDFS, BGL, Thunderbird ; accès libre). Le notebook utilise les fichiers `HDFS_structured.csv`, `BGL_structured.csv`, `Thunderbird_structured.csv` et `anomaly_label.csv` (étiquettes HDFS), importés dans un dataset Kaggle.
-- MITRE ATT&CK : https://attack.mitre.org/
+```
+Logs bruts (restent chez le client)
+      │  Drain → gabarits → fenêtres de 20
+      ▼
+Pré-entraînement MLM fédéré (40 tours) ──► Affinage fédéré (10 tours, 20 % de labels)
+      ▼
+Détection + score calibré + abstention ──► RAG MITRE ATT&CK (triage)
+```
 
-## Contenu du dépôt
+### Thèmes du cours couverts
+T1 Transformers · T3 RAG · T8 Self-Supervised Learning · T9 Explainable & Reliable AI · T10 Federated Learning · T11 Adversarial ML
+
+---
+
+## 2. Contenu du dépôt
 
 | Fichier | Rôle |
 |---|---|
-| `FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb` | Notebook principal, données réelles Loghub |
-| `FedSOC-Guard-synthetique.ipynb` | Version sur données synthétiques |
-| `requirements.txt` | Dépendances |
+| `FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb` | **Notebook principal**, données réelles Loghub. Tous les résultats du rapport et de l'article viennent de lui. |
+| `FedSOC-Guard-synthetique.ipynb` | Même pipeline sur données synthétiques (test rapide, sans téléchargement). |
+| `requirements.txt` | Versions exactes des bibliothèques. |
 
-## Installation
+---
 
-Versions utilisées pour les résultats : Python 3.13, PyTorch 2.11 (GPU CUDA).
+## 3. Données
+
+| Jeu de données | Source | Usage |
+|---|---|---|
+| HDFS, BGL, Thunderbird | [Loghub](https://github.com/logpai/loghub) (accès libre) | 3 systèmes réels, 2 clients chacun |
+| MITRE ATT&CK | https://attack.mitre.org/ | base de connaissances du RAG |
+
+Fichiers utilisés : `HDFS_structured.csv`, `BGL_structured.csv`, `Thunderbird_structured.csv` et `anomaly_label.csv` (étiquettes HDFS).
+
+**Répartition** : 6 clients, 1 950 fenêtres chacun, validation 1 800 fenêtres, test 4 500 fenêtres (9,6 % d'anomalies). Les clients sont **non-IID** : la divergence de Jensen–Shannon vaut 0,010 entre clients d'un même système et 0,693 entre systèmes.
+
+---
+
+## 4. Installation
+
+Versions utilisées : Python 3.13, PyTorch 2.11 (GPU CUDA).
 
 ```bash
+git clone https://github.com/ikramboukhabza/FedSOC-Guard.git
+cd FedSOC-Guard
 pip install -r requirements.txt
 ```
 
-Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU). Sur Kaggle, `pip install` n'est pas nécessaire pour la plupart des paquets ; le notebook installe `flwr`, `faiss-cpu`, `sentence-transformers` et `drain3` lui-même.
+---
 
-## Exécution
+## 5. Exécution pas à pas
 
-1. **Sur Kaggle (cas des résultats fournis) :** créer un dataset contenant les quatre fichiers CSV de Loghub listés ci-dessus, importer le notebook, ajouter ce dataset en entrée et activer le GPU. Les chemins sont de la forme `/kaggle/input/datasets/<utilisateur>/loghub/...` : adapter `REAL_PATHS` dans le notebook au nom de votre dataset.
-2. **En local :** placer les quatre fichiers CSV dans un dossier `./data/` à côté du notebook (le notebook les cherche aussi dans `./data/`).
-3. Exécuter toutes les cellules dans l'ordre (*Run all*).
-4. Les tableaux (CSV) et figures sont enregistrés dans `/kaggle/working` (Kaggle) ou dans `./outputs` (local).
+Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU).
 
-Ou en ligne de commande : `jupyter nbconvert --to notebook --execute FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb`
+**Option A : Kaggle (reproduit nos résultats)**
+1. Créer un dataset Kaggle contenant les 4 fichiers CSV de Loghub.
+2. Importer le notebook principal et ajouter ce dataset en entrée.
+3. Activer le GPU.
+4. Adapter `REAL_PATHS` au nom de votre dataset (`/kaggle/input/datasets/<utilisateur>/loghub/...`).
+5. *Run all*. Le notebook installe lui-même `flwr`, `faiss-cpu`, `sentence-transformers` et `drain3`.
 
-## Graines aléatoires
+**Option B : en local**
+1. Placer les 4 CSV dans `./data/` à côté du notebook.
+2. `jupyter nbconvert --to notebook --execute FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb`
 
-Trois graines : **42, 43, 44**. Les résultats sont donnés en moyenne ± écart-type sur ces 3 graines.
+**Sorties** : tableaux CSV et figures dans `/kaggle/working` (Kaggle) ou `./outputs` (local). Tous les chiffres sont regroupés dans `resultats_complets.csv` (§21).
 
-## Hyperparamètres principaux
+> Le notebook synthétique se lance de la même façon, sans fichiers CSV à fournir.
+
+---
+
+## 6. Reproductibilité
+
+- **Graines** : 42, 43, 44. Résultats en moyenne ± écart-type sur ces 3 graines.
+- **Configuration** : tous les paramètres sont dans la cellule `CFG` du notebook.
+- **Tests unitaires** : 9 tests (assertions) en §7 vérifient les composants avant l'entraînement.
+- **Test sans fuite** : l'ensemble de test n'est utilisé qu'une fois par exécution.
+- **Intervalles de confiance** : bootstrap à 1 000 rééchantillonnages.
+
+### Hyperparamètres principaux
 
 | Paramètre | Valeur |
 |---|---|
@@ -63,11 +112,12 @@ Trois graines : **42, 43, 44**. Les résultats sont donnés en moyenne ± écart
 | Batch | 64 |
 | Agrégateurs comparés | moyenne, médiane, moyenne tronquée, Krum, Multi-Krum |
 | Attaques | inversion de signe, inversion d'étiquettes, bruit, empoisonnement de logs (1 ou 2 clients malveillants) |
-| Bootstrap | 1 000 rééchantillonnages |
 
-L'ensemble des paramètres figure dans la cellule de configuration (`CFG`) du notebook.
+---
 
-## Résultats principaux (F1 sur le test, 3 graines)
+## 7. Résultats principaux
+
+### Détection (F1 sur le test, 3 graines)
 
 | Méthode | F1 |
 |---|---|
@@ -76,42 +126,63 @@ L'ensemble des paramètres figure dans la cellule de configuration (`CFG`) du no
 | LSTM | 0,871 ± 0,014 |
 | Forêt aléatoire | 0,881 ± 0,016 |
 | FedAvg sans pré-entraînement | 0,887 ± 0,004 |
-| **FedAvg + masquage** | **0,891 ± 0,010** (AUC 0,957, ECE 0,014) |
+| **FedAvg + masquage (notre méthode)** | **0,891 ± 0,010** (AUC 0,957, ECE 0,014) |
 | Transformer centralisé | 0,899 ± 0,011 |
 
-## Correspondance entre résultats et notebook
+**Lecture** : le modèle fédéré atteint presque le niveau du centralisé (écart inférieur à l'écart-type, donc non concluant sur 3 graines) et dépasse nettement l'entraînement local seul, sans partager aucun log.
 
-Les sections ci-dessous sont celles du notebook principal. Tous les résultats chiffrés sont aussi regroupés dans `resultats_complets.csv` (§21).
+### Autres résultats
+
+| Thème | Résultat |
+|---|---|
+| Robustesse | Multi-Krum garde un F1 de 0,881 avec 1 client à signe inversé (moyenne : 0,303). Aucun agrégateur ne protège contre l'inversion d'étiquettes. |
+| Calibration | ECE 0,014 (centralisé : 0,030) |
+| Abstention | ≈ 11 % des fenêtres écartées, F1 de 0,920 sur les 89 % restantes |
+| Évasion | taux d'évasion 0,424 → 0,004 avec entraînement adversarial |
+| Confidentialité différentielle | ε ≥ 106 : aucune garantie utile |
+| Coût | 544 Mo de communication, affinage ≈ 14,6 s |
+| Étiquettes rares (5 %) | 0,754 sans pré-entraînement, 0,786 masquage, 0,804 contrastif |
+
+---
+
+## 8. Correspondance résultats ↔ notebook
 
 | Résultat cité (rapport, article) | Section du notebook |
 |---|---|
-| Fenêtres de gabarits Drain, 6 clients, jeux de validation et de test | §2 Données, §3 Fédération |
-| Non-IID : divergence de Jensen–Shannon (0,010 entre clients d'un même système, 0,693 entre systèmes) | §4 Analyse exploratoire |
-| Transformer codé à la main (2 couches, 4 têtes, d = 64) | §5 Transformer |
-| Baselines : Isolation Forest, forêt aléatoire, LSTM, centralisé, local seul | §8 Références |
-| Pré-entraînement par masquage (MLM) | §9 Pré-entraînement auto-supervisé |
-| Tableau comparatif des F1 (FedAvg, FedProx, avec ou sans pré-entraînement) | §10 Apprentissage fédéré |
-| Courbes d'apprentissage (perte, accuracy, F1) | §10, « Courbes d'apprentissage » |
-| Courbes ROC et précision-rappel (AUC 0,959, graine 42) | §10, « Courbes ROC et précision-rappel » |
-| F1 par système (HDFS, BGL, Thunderbird) | §10 ter |
-| Réplication avec Flower | §10 bis |
-| Rareté des étiquettes (5 % à 50 %) | §11 |
-| Attaques de clients et agrégateurs (moyenne, médiane, Krum, Multi-Krum) | §12 |
-| Confidentialité différentielle (ε) | §13 |
-| Évasion et entraînement adversarial | §14 |
-| Calibration (ECE), température, abstention | §15 |
+| Fenêtres Drain, 6 clients, jeux de validation et de test | §2 Données, §3 Fédération |
+| Non-IID (Jensen–Shannon) | §4 Analyse exploratoire |
+| Transformer codé à la main | §5 Transformer |
+| Tests unitaires | §7 |
+| Baselines (Isolation Forest, forêt aléatoire, LSTM, centralisé, local) | §8 Références |
+| Pré-entraînement MLM | §9 |
+| Tableau comparatif des F1 (FedAvg, FedProx) | §10 Apprentissage fédéré |
+| Courbes d'apprentissage, ROC et précision-rappel | §10 |
+| Réplication Flower | §10 bis |
+| F1 par système | §10 ter |
+| Rareté des étiquettes | §11 |
+| Attaques et agrégateurs robustes | §12 |
+| Confidentialité différentielle | §13 |
+| Évasion, entraînement adversarial | §14 |
+| Calibration, température, abstention | §15 |
 | Explicabilité | §16 |
-| RAG MITRE ATT&CK, agent de triage, évaluation de bout en bout (données synthétiques) | §17, §18, §19 |
-| Coût : paramètres, latence, communication | §20 |
-| Export des tableaux, bilan par thème | §21 |
+| RAG MITRE ATT&CK, triage, évaluation de bout en bout | §17, §18, §19 |
+| Coût | §20 |
+| Export des tableaux (`resultats_complets.csv`) | §21 |
 | Limites et éthique | §22 |
 
-## Limites
+---
 
-3 graines (pas de test de significativité), six clients simulés sur une machine, attaques synthétiques, triage RAG MITRE ATT&CK évalué uniquement sur des données synthétiques.
+## 9. Limites
 
-## Équipe
+- Seulement 3 graines : pas de test de significativité statistique.
+- Six clients simulés sur une seule machine (pas de vrai réseau).
+- Attaques synthétiques (1 ou 2 clients malveillants).
+- Triage RAG MITRE ATT&CK évalué uniquement sur données synthétiques.
+- Confidentialité différentielle : aucune garantie utile obtenue (ε ≥ 106).
 
-Ikram Boukhabza
+---
 
-Fatima El Ouazzani Thami
+## 10. Équipe
+
+- Ikram Boukhabza
+- Fatima El Ouazzani Thami
