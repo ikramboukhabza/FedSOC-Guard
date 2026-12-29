@@ -7,18 +7,18 @@
 ## 1. Le projet en bref
 
 ### Problème
-Dans un SOC (centre d'opérations de sécurité), on cherche à détecter les comportements anormaux dans les journaux système (*logs*). Trois difficultés se posent :
+Dans un SOC (centre d'opérations de sécurité), on veut repérer les comportements anormaux dans les journaux système (*logs*). Mais on se heurte à trois difficultés :
 - **Confidentialité** : les organisations ne peuvent pas partager leurs logs bruts.
 - **Peu de labels** : très peu de logs sont étiquetés « normal » ou « anomalie ».
-- **Surcharge** : les analystes reçoivent trop d'alertes, dont beaucoup sont peu fiables.
+- **Surcharge** : les analystes croulent sous les alertes, et beaucoup sont peu fiables.
 
 ### Notre approche
-1. **Prétraitement** : chaque ligne de log est transformée en *gabarit* (template) avec Drain ; on découpe ensuite en fenêtres de 20 gabarits.
+1. **Prétraitement** : avec Drain, nous transformons chaque ligne de log en *gabarit* (template), puis nous découpons la suite en fenêtres de 20 gabarits.
 2. **Pré-entraînement auto-supervisé** : un petit Transformer apprend la structure des logs en devinant des gabarits masqués (MLM), sans aucun label.
-3. **Apprentissage fédéré (FedAvg)** : 6 clients simulés entraînent le modèle localement. Seuls les poids circulent, jamais les logs.
+3. **Apprentissage fédéré (FedAvg)** : 6 clients simulés entraînent le modèle chacun de leur côté. Seuls les poids circulent, jamais les logs.
 4. **Affinage** avec seulement 20 % de fenêtres étiquetées.
-5. **Fiabilité** : robustesse aux clients malveillants, calibration des probabilités, abstention, confidentialité différentielle, résistance à l'évasion.
-6. **Triage** : un module RAG associe l'alerte à des techniques MITRE ATT&CK (évalué uniquement sur données synthétiques).
+5. **Fiabilité** : nous étudions la robustesse face aux clients malveillants, la calibration des probabilités, l'abstention, la confidentialité différentielle et la résistance à l'évasion.
+6. **Triage** : un module RAG relie chaque alerte à des techniques MITRE ATT&CK (évalué uniquement sur données synthétiques).
 
 ```
 Logs bruts (restent chez le client)
@@ -38,9 +38,9 @@ T1 Transformers · T3 RAG · T8 Self-Supervised Learning · T9 Explainable & Rel
 
 | Fichier | Rôle |
 |---|---|
-| `FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb` | **Notebook principal**, données réelles Loghub. Tous les résultats du rapport et de l'article viennent de lui. |
-| `FedSOC-Guard-synthetique.ipynb` | Même pipeline sur données synthétiques (test rapide, sans téléchargement). |
-| `requirements.txt` | Versions exactes des bibliothèques. |
+| `FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb` | **Notebook principal**, sur les données réelles Loghub. Tous les résultats du rapport et de l'article en sont issus. |
+| `FedSOC-Guard-synthetique.ipynb` | Le même pipeline sur données synthétiques, pour un test rapide sans téléchargement. |
+| `requirements.txt` | Les versions exactes des bibliothèques. |
 
 ---
 
@@ -51,15 +51,15 @@ T1 Transformers · T3 RAG · T8 Self-Supervised Learning · T9 Explainable & Rel
 | HDFS, BGL, Thunderbird | [Loghub](https://github.com/logpai/loghub) (accès libre) | 3 systèmes réels, 2 clients chacun |
 | MITRE ATT&CK | https://attack.mitre.org/ | base de connaissances du RAG |
 
-Fichiers utilisés : `HDFS_structured.csv`, `BGL_structured.csv`, `Thunderbird_structured.csv` et `anomaly_label.csv` (étiquettes HDFS).
+Nous utilisons les fichiers `HDFS_structured.csv`, `BGL_structured.csv`, `Thunderbird_structured.csv` et `anomaly_label.csv` (étiquettes HDFS).
 
-**Répartition** : 6 clients, 1 950 fenêtres chacun, validation 1 800 fenêtres, test 4 500 fenêtres (9,6 % d'anomalies). Les clients sont **non-IID** : la divergence de Jensen–Shannon vaut 0,010 entre clients d'un même système et 0,693 entre systèmes.
+**Répartition** : 6 clients avec 1 950 fenêtres chacun, 1 800 fenêtres de validation et 4 500 fenêtres de test (9,6 % d'anomalies). Les clients sont **non-IID** : la divergence de Jensen–Shannon vaut 0,010 entre clients d'un même système, contre 0,693 entre systèmes.
 
 ---
 
 ## 4. Installation
 
-Versions utilisées : Python 3.13, PyTorch 2.11 (GPU CUDA).
+Nous avons travaillé avec Python 3.13 et PyTorch 2.11 (GPU CUDA).
 
 ```bash
 git clone https://github.com/ikramboukhabza/FedSOC-Guard.git
@@ -71,30 +71,30 @@ pip install -r requirements.txt
 
 ## 5. Exécution pas à pas
 
-Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU).
+Nos résultats ont été obtenus sur **Kaggle** (notebook avec GPU).
 
 **Option A : Kaggle (reproduit nos résultats)**
-1. Créer un dataset Kaggle contenant les 4 fichiers CSV de Loghub.
-2. Importer le notebook principal et ajouter ce dataset en entrée.
-3. Activer le GPU.
-4. Adapter `REAL_PATHS` au nom de votre dataset (`/kaggle/input/datasets/<utilisateur>/loghub/...`).
-5. *Run all*. Le notebook installe lui-même `flwr`, `faiss-cpu`, `sentence-transformers` et `drain3`.
+1. Créez un dataset Kaggle contenant les 4 fichiers CSV de Loghub.
+2. Importez le notebook principal et ajoutez ce dataset en entrée.
+3. Activez le GPU.
+4. Adaptez `REAL_PATHS` au nom de votre dataset (`/kaggle/input/datasets/<utilisateur>/loghub/...`).
+5. Cliquez sur *Run all*. Le notebook installe lui-même `flwr`, `faiss-cpu`, `sentence-transformers` et `drain3`.
 
 **Option B : en local**
-1. Placer les 4 CSV dans `./data/` à côté du notebook.
-2. `jupyter nbconvert --to notebook --execute FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb`
+1. Placez les 4 CSV dans `./data/`, à côté du notebook.
+2. Lancez `jupyter nbconvert --to notebook --execute FedSOC-Guard-Detection-federee-robuste-calibree-anomalies-logs.ipynb`
 
-**Sorties** : tableaux CSV et figures dans `/kaggle/working` (Kaggle) ou `./outputs` (local). Tous les chiffres sont regroupés dans `resultats_complets.csv` (§21).
+**Sorties** : les tableaux CSV et les figures sont enregistrés dans `/kaggle/working` (Kaggle) ou `./outputs` (local). Tous les chiffres sont regroupés dans `resultats_complets.csv` (§21).
 
-> Le notebook synthétique se lance de la même façon, sans fichiers CSV à fournir.
+> Le notebook synthétique se lance de la même façon, sans aucun fichier CSV à fournir.
 
 ---
 
 ## 6. Reproductibilité
 
-- **Graines** : 42, 43, 44. Résultats en moyenne ± écart-type sur ces 3 graines.
-- **Configuration** : tous les paramètres sont dans la cellule `CFG` du notebook.
-- **Tests unitaires** : 9 tests (assertions) en §7 vérifient les composants avant l'entraînement.
+- **Graines** : 42, 43 et 44. Les résultats sont donnés en moyenne ± écart-type sur ces 3 graines.
+- **Configuration** : tous les paramètres se trouvent dans la cellule `CFG` du notebook.
+- **Tests unitaires** : 9 tests (assertions), en §7, vérifient les composants avant l'entraînement.
 - **Test sans fuite** : l'ensemble de test n'est utilisé qu'une fois par exécution.
 - **Intervalles de confiance** : bootstrap à 1 000 rééchantillonnages.
 
@@ -127,19 +127,19 @@ Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU).
 | **FedAvg + masquage (notre méthode)** | **0,891 ± 0,010** (AUC 0,957, ECE 0,014) |
 | Transformer centralisé | 0,899 ± 0,011 |
 
-**Lecture** : le modèle fédéré atteint presque le niveau du centralisé (écart inférieur à l'écart-type, donc non concluant sur 3 graines) et dépasse nettement l'entraînement local seul, sans partager aucun log.
+**Ce qu'il faut retenir** : le modèle fédéré fait presque aussi bien que le modèle centralisé (l'écart est inférieur à l'écart-type, on ne peut donc pas conclure avec 3 graines). Il dépasse nettement l'entraînement local seul, et ce sans partager le moindre log.
 
 ### Autres résultats
 
 | Thème | Résultat |
 |---|---|
-| Robustesse | Multi-Krum garde un F1 de 0,881 avec 1 client à signe inversé (moyenne : 0,303). Aucun agrégateur ne protège contre l'inversion d'étiquettes. |
+| Robustesse | Avec 1 client à signe inversé, Multi-Krum garde un F1 de 0,881 (moyenne : 0,303). Aucun agrégateur ne protège contre l'inversion d'étiquettes. |
 | Calibration | ECE 0,014 (centralisé : 0,030) |
 | Abstention | ≈ 11 % des fenêtres écartées, F1 de 0,920 sur les 89 % restantes |
-| Évasion | taux d'évasion 0,424 → 0,004 avec entraînement adversarial |
+| Évasion | le taux d'évasion passe de 0,424 à 0,004 avec l'entraînement adversarial |
 | Confidentialité différentielle | ε ≥ 106 : aucune garantie utile |
 | Coût | 544 Mo de communication, affinage ≈ 14,6 s |
-| Étiquettes rares (5 %) | 0,754 sans pré-entraînement, 0,786 masquage, 0,804 contrastif |
+| Étiquettes rares (5 %) | 0,754 sans pré-entraînement, 0,786 avec masquage, 0,804 en contrastif |
 
 ---
 
@@ -172,11 +172,11 @@ Les résultats ont été obtenus sur **Kaggle** (notebook avec GPU).
 
 ## 9. Limites
 
-- Seulement 3 graines : pas de test de significativité statistique.
-- Six clients simulés sur une seule machine (pas de vrai réseau).
-- Attaques synthétiques (1 ou 2 clients malveillants).
-- Triage RAG MITRE ATT&CK évalué uniquement sur données synthétiques.
-- Confidentialité différentielle : aucune garantie utile obtenue (ε ≥ 106).
+- Avec seulement 3 graines, nous n'avons pas fait de test de significativité statistique.
+- Les six clients sont simulés sur une seule machine (pas de vrai réseau).
+- Les attaques sont synthétiques (1 ou 2 clients malveillants).
+- Le triage RAG MITRE ATT&CK n'a été évalué que sur données synthétiques.
+- La confidentialité différentielle n'apporte ici aucune garantie utile (ε ≥ 106).
 
 ---
 
