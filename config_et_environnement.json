@@ -1,0 +1,99 @@
+{
+ "DATA_SOURCE": "Loghub (fichiers r\u00e9els)",
+ "VOCAB": 1146,
+ "CFG": {
+  "USE_REAL_DATA": true,
+  "SEED": 42,
+  "SEQ_LEN": 20,
+  "ANOM_RATE": 0.12,
+  "ANOM_TYPES_P": [
+   0.5,
+   0.25,
+   0.25
+  ],
+  "N_CLIENTS_PER_SYSTEM": 2,
+  "LABEL_FRAC": 0.2,
+  "D_MODEL": 64,
+  "N_HEADS": 4,
+  "N_LAYERS": 2,
+  "FF": 128,
+  "DROPOUT": 0.1,
+  "LR": 0.001,
+  "LR_PRETRAIN": 0.002,
+  "BATCH": 64,
+  "FEDPROX_MU": 0.05,
+  "ATTACK_SCALE": 5.0,
+  "DP_CLIP": 1.0,
+  "DP_DELTA": 1e-05,
+  "ADV_BUDGETS": [
+   1,
+   2,
+   3
+  ],
+  "ADV_TRAIN_BUDGET": 2,
+  "N_ALLOWED": 20,
+  "COVERAGE_TARGET": 0.85,
+  "VOCAB_PER_SYSTEM": 600,
+  "READ_CHUNK": 1000000,
+  "REAL_MAX_LINES": 2000000,
+  "REAL_TARGET_ANOM_RATE": 0.1,
+  "TEMPORAL_SPLIT": false,
+  "RAG_MIN_SIM_DENSE": 0.4,
+  "RAG_MIN_SIM_TFIDF": 0.2,
+  "USE_LLM": false,
+  "N_SEEDS": 3,
+  "N_PER_SYSTEM": 3000,
+  "ROUNDS_PRETRAIN": 40,
+  "MLM_LOCAL_EPOCHS": 3,
+  "ROUNDS_FINETUNE": 10,
+  "CLS_LOCAL_EPOCHS": 5,
+  "CENTRAL_MAX_EPOCHS": 80,
+  "CENTRAL_PRETRAIN_EPOCHS": 30,
+  "LABEL_FRACS": [
+   0.05,
+   0.1,
+   0.2,
+   0.5
+  ],
+  "ADV_N": 150,
+  "ADV_ROUNDS": 5,
+  "MC_SAMPLES": 30,
+  "DP_SIGMAS": [
+   0.01,
+   0.05,
+   0.1,
+   0.3
+  ],
+  "MU_GRID": [
+   0.01,
+   0.1
+  ],
+  "ATTACKS": [
+   "labelflip",
+   "logpoison",
+   "signflip",
+   "noise"
+  ],
+  "MAL_COUNTS": [
+   1,
+   2
+  ],
+  "AGGS": [
+   "mean",
+   "median",
+   "trimmed",
+   "krum",
+   "multikrum"
+  ],
+  "N_BOOT": 1000
+ },
+ "MODE": "full",
+ "SEEDS": [
+  42,
+  43,
+  44
+ ],
+ "torch": "2.11.0+cu130",
+ "python": "3.13.16",
+ "device": "cuda"
+}
